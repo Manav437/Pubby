@@ -1,8 +1,8 @@
 # Pubby
 
-For a detailed explanation of the codebase, room/chat flows, database, and testing, see the [Project Guide](docs/PROJECT_GUIDE.md).
+<!-- For a detailed explanation of the codebase, room/chat flows, database, and testing, see the [Project Guide](docs/PROJECT_GUIDE.md). -->
 
-A minimal shared YouTube room with a flat light/dark interface. Guests can add videos, chat, see who is online, and remove their queued videos. The room creator controls play, pause, seek, skip, and queue moderation.
+A minimal shared YouTube room, guests can add videos, chat, see who is online, and remove their queued videos. The room creator controls play, pause, seek, skip, and queue moderation.
 
 ![Preview Image of App](public/pubby-img.jpg)
 
