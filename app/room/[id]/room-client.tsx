@@ -2,11 +2,13 @@
 import { buttonClassName } from "@/lib/ui-styles";
 import { playbackPosition } from "@/lib/playback";
 import { useState, useEffect, useCallback, useRef } from "react";
+
 import { supabase } from "@/lib/supabase";
 import { RoomWorkspace } from "@/components/room-workspace";
 import { RoomNavbar } from "@/components/room-navbar";
 import { Snapshot, ensureGuest, guestName, errorMessage } from "@/lib/room";
 import { toast } from "sonner";
+
 export default function RoomClient({ roomId }: { roomId: string }) {
     const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
     const [userId, setUserId] = useState("");
@@ -20,6 +22,7 @@ export default function RoomClient({ roomId }: { roomId: string }) {
     const active = useRef(false);
     const request = useRef(0);
     const mutation = useRef(false);
+
     const refresh = useCallback(async () => {
         const sequence = ++request.current;
         const start = Date.now();
@@ -31,6 +34,17 @@ export default function RoomClient({ roomId }: { roomId: string }) {
         setSnapshot(state);
     }, [roomId]);
     useEffect(() => {
+        const id = `room-connection-${roomId}`;
+        if (status === "Joining…" || status === "Reconnecting…") {
+            toast.loading(status === "Reconnecting…" ? "Reconnecting to room…" : "Connecting to room…", { id });
+        } else if (status === "Connected") {
+            toast.success("Connected to room", { id });
+        } else {
+            toast.dismiss(id);
+        }
+    }, [roomId, status]);
+
+    useEffect(() => {
         let cancelled = false;
         active.current = true;
         request.current++;
@@ -38,6 +52,7 @@ export default function RoomClient({ roomId }: { roomId: string }) {
         let timer: ReturnType<typeof setInterval> | undefined;
         const update = () => { void refresh().then(() => { if (!cancelled) setStatus("Connected"); }).catch(() => { if (!cancelled) setStatus("Reconnecting…"); }); };
         async function join() {
+            setStatus("Joining…");
             try {
                 const id = await ensureGuest();
                 if (cancelled) return;
@@ -95,7 +110,7 @@ export default function RoomClient({ roomId }: { roomId: string }) {
     const room = snapshot?.room;
     const isHost = room?.host_id === userId;
     return <div className="min-h-dvh w-full min-[761px]:grid min-[761px]:h-dvh min-[761px]:min-h-0 min-[761px]:grid-rows-[68px_minmax(0,1fr)] min-[761px]:overflow-hidden">
-        <RoomNavbar roomId={roomId} status={status} onlineCount={snapshot?.members.length} isHost={isHost} onInvite={copy}/>
+        <RoomNavbar roomId={roomId} onlineCount={snapshot?.members.length} isHost={isHost} onInvite={copy} />
         {error ? <main className="overflow-auto px-7 py-10 min-[761px]:min-h-0"><p role="alert" className="my-3 text-[#d95f4e]">{error}</p><button className={buttonClassName} onClick={() => { setError(""); setRetry(v => v + 1); }}>Retry</button><p className="mt-2 text-xs text-muted-foreground">Older rooms use the previous schema. Create a new room after applying the migration.</p></main> : !snapshot || !room ? <main className="overflow-auto px-7 py-10 min-[761px]:min-h-0">Joining the room…</main> :
             <RoomWorkspace snapshot={snapshot} userId={userId} name={name} onNameChange={setName} onSaveName={saveName} savingName={savingName} busy={busy} clockOffset={clockOffset} onControl={control} onRemove={remove} onRefresh={refresh} />}
     </div>;

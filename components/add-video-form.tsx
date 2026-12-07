@@ -18,6 +18,7 @@ export function AddVideoForm({ roomId, onAdded }: { roomId: string; onAdded: () 
         try {
             const { error } = await supabase.rpc("enqueue_video", { p_room: roomId, p_video: id });
             if (error) throw error;
+            toast.success("Video added to the queue.");
             setUrl("");
             await onAdded();
         } catch (error) { toast.error(errorMessage(error)); }
@@ -27,7 +28,7 @@ export function AddVideoForm({ roomId, onAdded }: { roomId: string; onAdded: () 
         <label htmlFor="video-url">Add something to the queue</label>
         <div className="flex gap-2 max-[480px]:flex-wrap [&>input]:max-[480px]:flex-[1_1_180px]">
             <input className={inputClassName} id="video-url" type="url" required placeholder="Paste a YouTube video link" value={url} onChange={e => setUrl(e.target.value)} />
-            <button className={primaryButtonClassName} disabled={pending}><Plus size={16} />{pending ? "Adding…" : "Add video"}</button>
+            <button className={primaryButtonClassName} disabled={pending}><Plus size={16} />{pending ? "Adding…" : "Add"}</button>
         </div>
         {/*<p className="help">YouTube videos, Shorts, and live links are supported.</p>*/}
     </form>;

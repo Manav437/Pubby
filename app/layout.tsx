@@ -5,8 +5,9 @@ import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
-    title: "Pubby - listen together",
+    title: "Pubby",
     description: "A small space to share music and videos with friends.",
+    icons: { icon: "/icon.svg" },
 };
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });

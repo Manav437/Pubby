@@ -55,8 +55,8 @@ test('server acknowledgement does not seek again at the host’s current positio
     assert.equal(needsPlaybackSeek(NaN, 45, true), false);
 });
 test('YouTube metadata preserves real titles and safely normalizes channel names', () => {
-    const details = parseVideoDetails('dQw4w9WgXcQ', { title: '  Artist — Song (Official Video)  ', author_name: 'Artist - Topic', html: '<iframe>ignored</iframe>' });
-    assert.deepEqual(details, { videoId: 'dQw4w9WgXcQ', title: 'Artist — Song (Official Video)', author: 'Artist - Topic' });
+    const details = parseVideoDetails('dQw4w9WgXcQ', { title: '  Artist - Song (Official Video)  ', author_name: 'Artist - Topic', html: '<iframe>ignored</iframe>' });
+    assert.deepEqual(details, { videoId: 'dQw4w9WgXcQ', title: 'Artist - Song (Official Video)', author: 'Artist - Topic' });
     assert.equal(artistOrChannel(details), 'Artist');
     assert.equal(artistOrChannel({ ...details, author: 'A Music Channel' }), 'A Music Channel');
 });

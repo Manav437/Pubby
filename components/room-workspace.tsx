@@ -4,18 +4,18 @@ import { artistOrChannel } from "@/lib/youtube-metadata";
 import { buttonClassName, inputClassName } from "@/lib/ui-styles";
 
 import { useState, useRef } from "react";
-import { ListMusic, MessageSquare, Users } from "lucide-react";
+import { ListMusic, MessageSquare, UsersRound } from "lucide-react";
 import { Snapshot } from "@/lib/room";
 import { YouTubePlayer } from "./youtube-player";
 import { AddVideoForm } from "./add-video-form";
 import { VideoQueue } from "./video-queue";
 import { RoomChat } from "./room-chat";
 
-type Tab = "queue" | "chat" | "people";
+type Tab = "queue" | "chat" | "users";
 const tabs = [
     { id: "queue" as const, label: "Queue", icon: ListMusic },
     { id: "chat" as const, label: "Chat", icon: MessageSquare },
-    { id: "people" as const, label: "People", icon: Users },
+    { id: "users" as const, label: "Users", icon: UsersRound },
 ];
 
 export function RoomWorkspace({ snapshot, userId, name, onNameChange, onSaveName, savingName, busy, clockOffset, onControl, onRemove, onRefresh }: {
@@ -40,9 +40,23 @@ export function RoomWorkspace({ snapshot, userId, name, onNameChange, onSaveName
 
     return <main className="grid min-h-[calc(100dvh-68px)] grid-cols-1 min-[761px]:h-full min-[761px]:min-h-0 min-[761px]:grid-cols-[minmax(0,1fr)_320px] min-[761px]:overflow-hidden min-[1001px]:grid-cols-[minmax(0,1fr)_360px] min-[1800px]:grid-cols-[minmax(0,1fr)_400px]">
         <section className="min-w-0 px-4 pt-5 pb-7 min-[761px]:grid min-[761px]:min-h-0 min-[761px]:grid-rows-[auto_minmax(0,1fr)_auto] min-[761px]:overflow-auto min-[761px]:px-5 min-[761px]:py-[18px] min-[1001px]:px-7 min-[1800px]:px-10" aria-label="Video player">
-            <div className="mb-4 flex min-w-0 items-center justify-between gap-4 text-[11px] min-[761px]:mb-3 min-[761px]:text-xs">
-                <div className="min-w-0"><span className="text-[10px] font-semibold tracking-[1px] text-accent uppercase">{current ? "Now playing" : "Ready when you are"}</span>{current && <h2 className="mt-1 truncate text-sm font-medium" title={details?.title}>{details?.title || "YouTube video"}</h2>}{details && <p className="truncate text-[11px] text-muted-foreground" title="Artist / YouTube channel">{artistOrChannel(details)}</p>}</div>
-                <span className="shrink-0 text-[11px] text-muted-foreground">{current ? `Added by ${current.display_name}` : "Your room, your soundtrack"}</span>
+            <div className="mb-4 flex min-w-0 items-start justify-between gap-4 text-[11px] min-[761px]:mb-3 min-[761px]:text-xs">
+                <div className="min-w-0">
+                    <span className="text-[12px] text-accent">{current ? "Now playing" : "Queue is empty"}</span>
+                    {current &&
+                        <h2 className="mt-1 truncate text-sm font-medium" title={details?.title}>
+                            {details?.title || "YouTube video"}
+                        </h2>
+                    }
+                    {details &&
+                        <p className="truncate text-[11px] text-muted-foreground" title="Artist / YouTube channel">
+                            {artistOrChannel(details)}
+                        </p>
+                    }
+                </div>
+                <span className="shrink-0 text-[12px] text-muted-foreground">
+                    {current ? `Added by ${current.display_name}` : "Add some songs"}
+                </span>
             </div>
             <div className="mx-auto w-full max-w-[1600px] min-[761px]:flex min-[761px]:min-h-0 min-[761px]:flex-col"><YouTubePlayer key={current?.id || "empty"} videoId={current?.video_id || null} room={room} clockOffset={clockOffset} isHost={isHost} busy={busy} onControl={onControl} /></div>
             <div className="mx-auto max-w-[1600px] pt-6 min-[761px]:w-full min-[761px]:pt-4">
@@ -59,11 +73,57 @@ export function RoomWorkspace({ snapshot, userId, name, onNameChange, onSaveName
                 else if (event.key === "End") next = tabs.length - 1;
                 else return;
                 event.preventDefault(); setTab(tabs[next].id); tabButtons.current[next]?.focus();
-            }}><Icon size={15} />{label}<span className="text-[10px] tabular-nums opacity-70">{id === "queue" ? snapshot.queue.length : id === "people" ? snapshot.members.length : snapshot.messages.length}</span></button>)}</div>
-            <div id="panel-queue" role="tabpanel" aria-labelledby="tab-queue" hidden={tab !== "queue"} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 min-[761px]:p-[18px] min-[1001px]:p-[22px] [&[hidden]]:hidden"><VideoQueue queue={snapshot.queue} currentId={room.current_entry_id} userId={userId} isHost={isHost} onRemove={onRemove} pending={busy} /><p className="pt-5 text-[11px] text-muted-foreground">Everyone can add videos. {isHost ? "You can remove any queued video." : "You can remove the videos you add."}</p></div>
-            <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== "chat"} tabIndex={0} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 min-[761px]:p-[18px] min-[1001px]:p-[22px] [&[hidden]]:hidden"><RoomChat userId={userId} roomId={room.id} messages={snapshot.messages} onSent={onRefresh} active={tab === "chat"} /></div>
-            <div id="panel-people" role="tabpanel" aria-labelledby="tab-people" hidden={tab !== "people"} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 min-[761px]:p-[18px] min-[1001px]:p-[22px] [&[hidden]]:hidden"><section><div className="flex items-center justify-between border-b border-border pb-3.5 [&>h2]:text-[13px] [&>h2]:font-medium [&>span]:text-[10px]"><h2>In the room</h2><span className="text-muted-foreground">{snapshot.members.length} online</span></div><ul className="m-0 list-none pt-3 pb-5 [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2.5 [&>li]:py-2 [&>li]:text-xs [&>li]:[overflow-wrap:anywhere]">{snapshot.members.map(member => <li key={member.user_id}><span className="flex min-w-0 items-center gap-2.5"><span className="flex size-7 shrink-0 items-center justify-center border border-border bg-background text-[11px] text-accent" aria-hidden="true">{member.display_name.slice(0, 1).toUpperCase()}</span><span>{member.display_name}{member.user_id === userId ? " (you)" : ""}</span></span><span className="text-muted-foreground">{member.user_id === room.host_id ? "Host" : "Guest"}</span></li>)}</ul></section><form className="mt-6 border-t border-border pt-6 [&>label]:mb-2 [&>label]:block [&>label]:text-xs [&>label]:font-semibold" onSubmit={onSaveName}><label htmlFor="guest-name">Your display name</label><div className="flex gap-2 max-[480px]:flex-wrap"><input className={inputClassName} id="guest-name" required maxLength={32} value={name} onChange={event => onNameChange(event.target.value)} /><button className={buttonClassName} disabled={savingName || !name.trim()}>Save</button></div></form></div>
-            <div className="flex shrink-0 items-center gap-2 border-t border-border px-4 py-3 text-[10px] text-muted-foreground min-[761px]:px-[22px] min-[761px]:py-3.5"><span className="inline-block size-1.5 shrink-0 bg-accent" aria-hidden="true" />Shared queue · YouTube</div>
+            }}><Icon size={15} />{label}<span className="text-[10px] tabular-nums opacity-70">{id === "queue" ? snapshot.queue.length : id === "users" ? snapshot.members.length : snapshot.messages.length}</span></button>)}</div>
+            <div id="panel-queue" role="tabpanel" aria-labelledby="tab-queue" hidden={tab !== "queue"} tabIndex={0} className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-4 py-5 min-[761px]:p-[18px] min-[1001px]:p-[22px] [&[hidden]]:hidden">
+                <VideoQueue queue={snapshot.queue} currentId={room.current_entry_id} userId={userId} isHost={isHost} onRemove={onRemove} pending={busy} />
+                {/*<p className="pt-5 text-[11px] text-muted-foreground">
+                    {isHost ? "You can remove any video." : "You can remove the videos you add."}
+                </p>*/}
+            </div>
+
+            <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== "chat"} tabIndex={0} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 min-[761px]:p-[18px] min-[1001px]:p-[22px] [&[hidden]]:hidden">
+                <RoomChat userId={userId} roomId={room.id} messages={snapshot.messages} onSent={onRefresh} active={tab === "chat"} />
+            </div>
+
+            <div id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden={tab !== "users"} tabIndex={0} className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-4 py-5 min-[761px]:p-[18px] min-[1001px]:p-[22px] [&[hidden]]:hidden">
+                <section>
+                    <div className="flex items-center justify-between border-b border-border pb-3.5 [&>h2]:text-[13px] [&>h2]:font-medium [&>span]:text-[10px]">
+                        <h2>In the room</h2>
+                        <span className="text-muted-foreground">{snapshot.members.length} online</span>
+                    </div>
+                    <ul className="m-0 list-none pt-3 pb-5 [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2.5 [&>li]:py-2 [&>li]:text-xs [&>li]:[overflow-wrap:anywhere]">
+                        {
+                            snapshot.members.map(member => <li key={member.user_id}>
+                                <span className="flex min-w-0 items-center gap-2.5">
+                                    <span className="flex size-7 shrink-0 items-center justify-center border border-border bg-background text-[11px] text-accent" aria-hidden="true">
+                                        {member.display_name.slice(0, 1).toUpperCase()}
+                                    </span>
+                                    <span>{member.display_name}{member.user_id === userId ? " (you)" : ""}
+                                    </span>
+                                </span>
+                                <span className="text-muted-foreground">
+                                    {member.user_id === room.host_id ? "Host" : "Guest"}
+                                </span>
+                            </li>
+                            )
+                        }
+                    </ul>
+                </section>
+
+                <form className="mt-6 border-t border-border pt-6 [&>label]:mb-2 [&>label]:block [&>label]:text-xs [&>label]:font-semibold" onSubmit={onSaveName}>
+                    <label htmlFor="guest-name">Edit username</label>
+                    <div className="flex gap-2 max-[480px]:flex-wrap">
+                        <input className={inputClassName} id="guest-name" required maxLength={32} value={name} onChange={event => onNameChange(event.target.value)} />
+                        <button className={buttonClassName} disabled={savingName || !name.trim()}>
+                            Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {/*<div className="flex shrink-0 items-center gap-2 border-t border-border px-4 py-3 text-[10px] text-muted-foreground min-[761px]:px-[22px] min-[761px]:py-3.5">
+                <span className="inline-block size-1.5 shrink-0 bg-accent" aria-hidden="true" />Shared queue · YouTube
+            </div>*/}
         </aside>
     </main>;
 }
